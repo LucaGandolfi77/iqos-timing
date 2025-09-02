@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>IQOS Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            opacity: 0.8;
+            font-size: 1.1em;
+        }
+
+        .timer-section {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .next-time {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 15px 0;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .countdown {
+            font-size: 1.5em;
+            margin: 15px 0;
+            color: #FFA500;
+        }
+
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            height: 8px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #FFD700, #FFA500);
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        .mark-button {
+            background: linear-gradient(45deg, #32CD32, #228B22);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(50, 205, 50, 0.3);
+        }
+
+        .mark-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(50, 205, 50, 0.4);
+        }
+
+        .mark-button:active {
+            transform: translateY(0);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 25px 0;
+            text-align: center;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            flex: 1;
+            margin: 0 8px;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .history {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .history h3 {
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.3em;
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .scheduled-times {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .times-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .time-slot {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .time-slot.completed {
+            background: rgba(50, 205, 50, 0.3);
+            color: #90EE90;
+        }
+
+        .time-slot.current {
+            background: rgba(255, 215, 0, 0.3);
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .clear-button {
+            background: rgba(255, 69, 69, 0.8);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+
+        .clear-button:hover {
+            background: rgba(255, 69, 69, 1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚬 IQOS Timer</h1>
+            <p>Il tuo assistente per il timing perfetto</p>
+        </div>
+
+        <div class="timer-section">
+            <div>Prossima IQOS alle:</div>
+            <div class="next-time" id="nextTime">--:--</div>
+            <div class="countdown" id="countdown">Caricamento...</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <button class="mark-button" onclick="markIQOS()">✓ Ho fumato ora</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" id="todayCount">0</div>
+                <div class="stat-label">Oggi</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="remainingCount">20</div>
+                <div class="stat-label">Rimaste</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="nextSlot">1</div>
+                <div class="stat-label">Slot</div>
+            </div>
+        </div>
+
+        <div class="scheduled-times">
+            <h3>Orari programmati (8:00 - 24:00)</h3>
+            <div class="times-grid" id="timesGrid"></div>
+        </div>
+
+        <div class="history">
+            <h3>Storico di oggi</h3>
+            <div class="history-list" id="historyList">
+                <div style="text-align: center; opacity: 0.6; padding: 20px;">
+                    Nessuna IQOS registrata oggi
+                </div>
+            </div>
+            <button class="clear-button" onclick="clearHistory()">Cancella storico</button>
+        </div>
+    </div>
+
+    <script>
+        // Configurazione
+        const DAILY_TOTAL = 20;
+        const START_HOUR = 8; // 8:00 AM
+        const END_HOUR = 24; // Mezzanotte
+        const INTERVAL_MINUTES = 48; // 48 minuti tra ogni IQOS
+
+        // Stato dell'applicazione
+        let todayHistory = [];
+        let scheduledTimes = [];
+
+        // Genera gli orari programmati per la giornata
+        function generateScheduledTimes() {
+            scheduledTimes = [];
+            let currentTime = new Date();
+            currentTime.setHours(START_HOUR, 0, 0, 0);
+
+            for (let i = 0; i < DAILY_TOTAL; i++) {
+                scheduledTimes.push(new Date(currentTime));
+                currentTime.setMinutes(currentTime.getMinutes() + INTERVAL_MINUTES);
+            }
+        }
+
+        // Formatta il tempo in HH:MM
+        function formatTime(date) {
+            return date.toLocaleTimeString('it-IT', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: false 
+            });
+        }
+
+        // Trova il prossimo slot disponibile
+        function getNextSlot() {
+            const now = new Date();
+            const today = now.toDateString();
+            
+            // Filtra gli orari già completati oggi
+            const completedTimes = todayHistory
+                .filter(entry => new Date(entry.timestamp).toDateString() === today)
+                .map(entry => new Date(entry.scheduledTime));
+
+            // Trova il primo slot non completato che non è ancora passato
+            for (let i = 0; i < scheduledTimes.length; i++) {
+                const slotTime = scheduledTimes[i];
+                const isCompleted = completedTimes.some(completed => 
+                    Math.abs(completed.getTime() - slotTime.getTime()) < 30000 // 30 secondi di tolleranza
+                );
+                
+                if (!isCompleted && slotTime >= now) {
+                    return { index: i, time: slotTime };
+                }
+            }
+
+            // Se non ci sono slot futuri oggi, restituisci il primo slot di domani
+            const tomorrow = new Date(now);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(START_HOUR, 0, 0, 0);
+            return { index: 0, time: tomorrow };
+        }
+
+        // Aggiorna il display del timer
+        function updateTimer() {
+            const nextSlot = getNextSlot();
+            const now = new Date();
+            
+            document.getElementById('nextTime').textContent = formatTime(nextSlot.time);
+            
+            const timeDiff = nextSlot.time.getTime() - now.getTime();
+            
+            if (timeDiff > 0) {
+                const hours = Math.floor(timeDiff / (1000 * 60 * 60));
+                const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeDiff % (1000 * 60)) / 1000);
+                
+                let countdownText = '';
+                if (hours > 0) {
+                    countdownText += `${hours}h `;
+                }
+                countdownText += `${minutes}m ${seconds}s`;
+                
+                document.getElementById('countdown').textContent = countdownText;
+                
+                // Aggiorna la barra di progresso (basata sull'intervallo di 48 minuti)
+                const totalInterval = 48 * 60 * 1000; // 48 minuti in millisecondi
+                const elapsed = totalInterval - timeDiff;
+                const progress = Math.max(0, Math.min(100, (elapsed / totalInterval) * 100));
+                document.getElementById('progressFill').style.width = progress + '%';
+            } else {
+                document.getElementById('countdown').textContent = '⚡ È il momento!';
+                document.getElementById('progressFill').style.width = '100%';
+            }
+
+            // Aggiorna le statistiche
+            const today = now.toDateString();
+            const todayCount = todayHistory.filter(entry => 
+                new Date(entry.timestamp).toDateString() === today
+            ).length;
+            
+            document.getElementById('todayCount').textContent = todayCount;
+            document.getElementById('remainingCount').textContent = Math.max(0, DAILY_TOTAL - todayCount);
+            document.getElementById('nextSlot').textContent = nextSlot.index + 1;
+        }
+
+        // Segna una IQOS come consumata
+        function markIQOS() {
+            const now = new Date();
+            const nextSlot = getNextSlot();
+            
+            const entry = {
+                timestamp: now.toISOString(),
+                scheduledTime: nextSlot.time.toISOString(),
+                actualTime: formatTime(now)
+            };
+
+            todayHistory.push(entry);
+            saveToStorage();
+            updateHistory();
+            updateTimesGrid();
+            updateTimer();
+
+            // Feedback visivo
+            const button = document.querySelector('.mark-button');
+            const originalText = button.textContent;
+            button.textContent = '✓ Registrato!';
+            button.style.background = 'linear-gradient(45deg, #FFD700, #FFA500)';
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.style.background = 'linear-gradient(45deg, #32CD32, #228B22)';
+            }, 2000);
+        }
+
+        // Aggiorna la visualizzazione dello storico
+        function updateHistory() {
+            const historyContainer = document.getElementById('historyList');
+            const today = new Date().toDateString();
+            const todayEntries = todayHistory.filter(entry => 
+                new Date(entry.timestamp).toDateString() === today
+            );
+
+            if (todayEntries.length === 0) {
+                historyContainer.innerHTML = `
+                    <div style="text-align: center; opacity: 0.6; padding: 20px;">
+                        Nessuna IQOS registrata oggi
+                    </div>
+                `;
+                return;
+            }
+
+            historyContainer.innerHTML = todayEntries
+                .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+                .map((entry, index) => `
+                    <div class="history-item">
+                        <span>#${todayEntries.length - index}</span>
+                        <span>${entry.actualTime}</span>
+                    </div>
+                `).join('');
+        }
+
+        // Aggiorna la griglia degli orari programmati
+        function updateTimesGrid() {
+            const grid = document.getElementById('timesGrid');
+            const now = new Date();
+            const today = now.toDateString();
+            
+            const completedTimes = todayHistory
+                .filter(entry => new Date(entry.timestamp).toDateString() === today)
+                .map(entry => new Date(entry.scheduledTime));
+
+            const nextSlot = getNextSlot();
+
+            grid.innerHTML = scheduledTimes.map((time, index) => {
+                const isCompleted = completedTimes.some(completed => 
+                    Math.abs(completed.getTime() - time.getTime()) < 30000
+                );
+                const isCurrent = index === nextSlot.index && time.toDateString() === today;
+                
+                let className = 'time-slot';
+                if (isCompleted) className += ' completed';
+                else if (isCurrent) className += ' current';
+
+                return `<div class="${className}">${formatTime(time)}</div>`;
+            }).join('');
+        }
+
+        // Cancella lo storico
+        function clearHistory() {
+            if (confirm('Sei sicuro di voler cancellare tutto lo storico?')) {
+                todayHistory = [];
+                saveToStorage();
+                updateHistory();
+                updateTimesGrid();
+                updateTimer();
+            }
+        }
+
+        // Salva i dati nel localStorage
+        function saveToStorage() {
+            localStorage.setItem('iqosHistory', JSON.stringify(todayHistory));
+        }
+
+        // Carica i dati dal localStorage
+        function loadFromStorage() {
+            const saved = localStorage.getItem('iqosHistory');
+            if (saved) {
+                todayHistory = JSON.parse(saved);
+            }
+        }
+
+        // Inizializzazione
+        function init() {
+            loadFromStorage();
+            generateScheduledTimes();
+            updateTimer();
+            updateHistory();
+            updateTimesGrid();
+
+            // Aggiorna ogni secondo
+            setInterval(updateTimer, 1000);
+        }
+
+        // Avvia l'applicazione quando la pagina è caricata
+        document.addEventListener('DOMContentLoaded', init);
+
+        // Impedisce il refresh accidentale su mobile
+        let startY;
+        document.addEventListener('touchstart', function(e) {
+            startY = e.touches[0].pageY;
+        });
+
+        document.addEventListener('touchmove', function(e) {
+            let y = e.touches[0].pageY;
+            if(startY < y && document.body.scrollTop === 0) {
+                e.preventDefault();
+            }
+        }, {passive: false});
+    </script>
+</body>
+</html>
